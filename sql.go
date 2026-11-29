@@ -15,11 +15,13 @@ import (
 func (uuid *UUID) Scan(src interface{}) error {
 	switch src := src.(type) {
 	case nil:
+		*uuid = UUID{}
 		return nil
 
 	case string:
 		// if an empty UUID comes from a table, we return a null UUID
 		if src == "" {
+			*uuid = UUID{}
 			return nil
 		}
 
@@ -34,6 +36,7 @@ func (uuid *UUID) Scan(src interface{}) error {
 	case []byte:
 		// if an empty UUID comes from a table, we return a null UUID
 		if len(src) == 0 {
+			*uuid = UUID{}
 			return nil
 		}
 

@@ -111,3 +111,32 @@ func TestValue(t *testing.T) {
 		t.Error("Value() did not return expected string")
 	}
 }
+
+func TestScanClearsNullValues(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		value interface{}
+	}{
+		{"SQL NULL", nil},
+		{"empty string", ""},
+		{"empty bytes", []byte{}},
+		{"nil bytes", []byte(nil)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			previous := MustParse("f47ac10b-58cc-4372-a567-0e02b2c3d479")
+			id := previous
+			if err := id.Scan(tt.value); err != nil {
+				t.Fatal(err)
+			}
+			if id != Nil {
+				t.Errorf("Scan(%#v) retained previous UUID %s", tt.value, id)
+			}
+			if err := id.Scan(previous.String()); err != nil {
+				t.Fatal(err)
+			}
+			if id != previous {
+				t.Errorf("next non-null UUID = %s, want %s", id, previous)
+			}
+		})
+	}
+}
