@@ -67,7 +67,12 @@ func (nu NullUUID) MarshalBinary() ([]byte, error) {
 }
 
 // UnmarshalBinary implements encoding.BinaryUnmarshaler.
+// Empty data represents a null UUID.
 func (nu *NullUUID) UnmarshalBinary(data []byte) error {
+	if len(data) == 0 {
+		*nu = NullUUID{}
+		return nil
+	}
 	if len(data) != 16 {
 		return fmt.Errorf("invalid UUID (got %d bytes)", len(data))
 	}
@@ -86,7 +91,12 @@ func (nu NullUUID) MarshalText() ([]byte, error) {
 }
 
 // UnmarshalText implements encoding.TextUnmarshaler.
+// The text "null" represents a null UUID.
 func (nu *NullUUID) UnmarshalText(data []byte) error {
+	if bytes.Equal(data, jsonNull) {
+		*nu = NullUUID{}
+		return nil
+	}
 	id, err := ParseBytes(data)
 	if err != nil {
 		nu.Valid = false
