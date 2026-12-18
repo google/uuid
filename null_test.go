@@ -101,35 +101,46 @@ func TestNullUUIDMarshalText(t *testing.T) {
 	}
 }
 
-func TestNullUUIDUnmarshalText(t *testing.T) {
-	tests := []struct {
-		nullUUID NullUUID
+func TestNullUUIDRoundTrip(t *testing.T) {
+	id := MustParse("12345678-abcd-1234-abcd-0123456789ab")
+	for _, codec := range []struct {
+		name      string
+		marshal   func(NullUUID) ([]byte, error)
+		unmarshal func(*NullUUID, []byte) error
+		malformed []byte
 	}{
-		{
-			nullUUID: NullUUID{},
-		},
-		{
-			nullUUID: NullUUID{
-				UUID:  MustParse("12345678-abcd-1234-abcd-0123456789ab"),
-				Valid: true,
-			},
-		},
-	}
-	for _, test := range tests {
-		var uText []byte
-		var uErr error
-		nuText, nuErr := test.nullUUID.MarshalText()
-		if test.nullUUID.Valid {
-			uText, uErr = test.nullUUID.UUID.MarshalText()
-		} else {
-			uText = []byte("null")
-		}
-		if nuErr != uErr {
-			t.Errorf("expected error %e, got %e", nuErr, uErr)
-		}
-		if !bytes.Equal(nuText, uText) {
-			t.Errorf("expected text data %s, got %s", string(nuText), string(uText))
-		}
+		{"text", NullUUID.MarshalText, (*NullUUID).UnmarshalText, []byte("NULL")},
+		{"binary", NullUUID.MarshalBinary, (*NullUUID).UnmarshalBinary, []byte{0}},
+	} {
+		t.Run(codec.name, func(t *testing.T) {
+			for _, tc := range []struct {
+				name string
+				want NullUUID
+			}{
+				{"invalid", NullUUID{}},
+				{"valid", NullUUID{UUID: id, Valid: true}},
+				{"valid zero UUID", NullUUID{UUID: Nil, Valid: true}},
+			} {
+				t.Run(tc.name, func(t *testing.T) {
+					data, err := codec.marshal(tc.want)
+					if err != nil {
+						t.Fatal(err)
+					}
+					// Decoding an absent value must also clear a reused receiver.
+					got := NullUUID{UUID: id, Valid: true}
+					if err := codec.unmarshal(&got, data); err != nil {
+						t.Fatal(err)
+					}
+					if got != tc.want {
+						t.Fatalf("round trip got %+v, want %+v", got, tc.want)
+					}
+				})
+			}
+			var got NullUUID
+			if err := codec.unmarshal(&got, codec.malformed); err == nil {
+				t.Errorf("accepted malformed %s data %q", codec.name, codec.malformed)
+			}
+		})
 	}
 }
 
