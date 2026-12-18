@@ -31,11 +31,16 @@ var (
 )
 
 // UnixTime converts t the number of seconds and nanoseconds using the Unix
-// epoch of 1 Jan 1970.
+// epoch of 1 Jan 1970.  For times before the epoch sec is negative; nsec is
+// always in the range [0, 999999999].
 func (t Time) UnixTime() (sec, nsec int64) {
 	sec = int64(t - g1582ns100)
 	nsec = (sec % 10000000) * 100
 	sec /= 10000000
+	if nsec < 0 {
+		nsec += 1e9
+		sec--
+	}
 	return sec, nsec
 }
 
