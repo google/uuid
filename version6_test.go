@@ -39,6 +39,27 @@ func TestNewV6WithTime(t *testing.T) {
 	}
 }
 
+// Times outside the int64 UnixNano range (before 1678 or after 2262) are
+// still representable in a Version 6 UUID, whose 60-bit timestamp counts
+// 100ns intervals since 15 Oct 1582. NewV6WithTime must encode them
+// faithfully instead of silently wrapping around.
+func TestNewV6WithTimeOutsideUnixNanoRange(t *testing.T) {
+	for _, year := range []int{1600, 1670, 2300, 3000} {
+		customTime := time.Date(year, 6, 15, 12, 0, 0, 123456700, time.UTC)
+		id, err := NewV6WithTime(&customTime)
+		if err != nil {
+			t.Fatalf("year %d: NewV6WithTime returned unexpected error %v", year, err)
+		}
+		if id.Version() != 6 {
+			t.Errorf("year %d: got version %d, want version 6", year, id.Version())
+		}
+		sec, nsec := id.Time().UnixTime()
+		if got := time.Unix(sec, nsec).UTC(); !got.Equal(customTime) {
+			t.Errorf("year %d: got %s, want %s", year, got.Format(time.RFC3339Nano), customTime.Format(time.RFC3339Nano))
+		}
+	}
+}
+
 func TestNewV6FromTimeGeneratesUniqueUUIDs(t *testing.T) {
 	now := time.Now()
 	ids := make([]string, 0)

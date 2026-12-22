@@ -60,7 +60,10 @@ func getTime(customTime *time.Time) (Time, uint16, error) {
 	if clockSeq == 0 {
 		setClockSequence(-1)
 	}
-	now := uint64(t.UnixNano()/100) + g1582ns100
+	// Compute the timestamp from seconds and nanoseconds separately:
+	// t.UnixNano is undefined outside the years 1678-2262, while the
+	// 60-bit UUID timestamp can represent times from 1582 onwards.
+	now := uint64((t.Unix()+g1582)*10000000 + int64(t.Nanosecond()/100))
 
 	// If time has gone backwards with this clock sequence then we
 	// increment the clock sequence
