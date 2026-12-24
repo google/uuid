@@ -101,6 +101,44 @@ func TestNullUUIDMarshalText(t *testing.T) {
 	}
 }
 
+func TestNullUUIDMarshalNullIndependentBuffers(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		marshal func(NullUUID) ([]byte, error)
+	}{
+		{"text", NullUUID.MarshalText},
+		{"json", NullUUID.MarshalJSON},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			nu := NullUUID{}
+			data, err := tc.marshal(nu)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(data) != "null" {
+				t.Fatalf("marshal got %q, want null", data)
+			}
+			data[0] = 'X'
+			t.Cleanup(func() { data[0] = 'n' })
+			again, err := tc.marshal(nu)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(again) != "null" {
+				t.Errorf("marshal after editing previous result got %q, want null", again)
+			}
+
+			got := NullUUID{UUID: MustParse("12345678-abcd-1234-abcd-0123456789ab"), Valid: true}
+			if err := got.UnmarshalText([]byte("null")); err != nil || got != nu {
+				t.Errorf("UnmarshalText(null) got (%+v, %v), want (%+v, nil)", got, err, nu)
+			}
+			if err := got.UnmarshalText(data); err == nil {
+				t.Errorf("UnmarshalText accepted edited bytes %q", data)
+			}
+		})
+	}
+}
+
 func TestNullUUIDRoundTrip(t *testing.T) {
 	id := MustParse("12345678-abcd-1234-abcd-0123456789ab")
 	for _, codec := range []struct {
