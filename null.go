@@ -82,7 +82,7 @@ func (nu NullUUID) MarshalText() ([]byte, error) {
 		return nu.UUID.MarshalText()
 	}
 
-	return jsonNull, nil
+	return append([]byte(nil), jsonNull...), nil
 }
 
 // UnmarshalText implements encoding.TextUnmarshaler.
@@ -103,7 +103,7 @@ func (nu NullUUID) MarshalJSON() ([]byte, error) {
 		return json.Marshal(nu.UUID)
 	}
 
-	return jsonNull, nil
+	return append([]byte(nil), jsonNull...), nil
 }
 
 // UnmarshalJSON implements json.Unmarshaler.

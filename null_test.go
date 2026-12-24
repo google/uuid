@@ -212,3 +212,23 @@ func TestNullUUIDUnmarshalJSON(t *testing.T) {
 		t.Errorf("expected nil when unmarshalling null, got %s", err)
 	}
 }
+
+func TestNullUUIDMarshalIndependentBuffers(t *testing.T) {
+	var nu NullUUID
+	for _, marshal := range []func() ([]byte, error){nu.MarshalText, nu.MarshalJSON} {
+		first, err := marshal()
+		if err != nil {
+			t.Fatal(err)
+		}
+		second, err := marshal()
+		if err != nil {
+			t.Fatal(err)
+		}
+		first[0] = 'X'
+		got := string(second)
+		first[0] = 'n'
+		if got != "null" {
+			t.Errorf("mutating one result changed another to %q", got)
+		}
+	}
+}
