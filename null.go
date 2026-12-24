@@ -5,13 +5,12 @@
 package uuid
 
 import (
-	"bytes"
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 )
 
-var jsonNull = []byte("null")
+const jsonNull = "null"
 
 // NullUUID represents a UUID that may be null.
 // NullUUID implements the SQL driver.Scanner interface so
@@ -67,7 +66,12 @@ func (nu NullUUID) MarshalBinary() ([]byte, error) {
 }
 
 // UnmarshalBinary implements encoding.BinaryUnmarshaler.
+// Empty data represents a null UUID.
 func (nu *NullUUID) UnmarshalBinary(data []byte) error {
+	if len(data) == 0 {
+		*nu = NullUUID{}
+		return nil
+	}
 	if len(data) != 16 {
 		return fmt.Errorf("invalid UUID (got %d bytes)", len(data))
 	}
@@ -82,11 +86,16 @@ func (nu NullUUID) MarshalText() ([]byte, error) {
 		return nu.UUID.MarshalText()
 	}
 
-	return jsonNull, nil
+	return []byte(jsonNull), nil
 }
 
 // UnmarshalText implements encoding.TextUnmarshaler.
+// The text "null" represents a null UUID.
 func (nu *NullUUID) UnmarshalText(data []byte) error {
+	if string(data) == jsonNull {
+		*nu = NullUUID{}
+		return nil
+	}
 	id, err := ParseBytes(data)
 	if err != nil {
 		nu.Valid = false
@@ -103,12 +112,12 @@ func (nu NullUUID) MarshalJSON() ([]byte, error) {
 		return json.Marshal(nu.UUID)
 	}
 
-	return jsonNull, nil
+	return []byte(jsonNull), nil
 }
 
 // UnmarshalJSON implements json.Unmarshaler.
 func (nu *NullUUID) UnmarshalJSON(data []byte) error {
-	if bytes.Equal(data, jsonNull) {
+	if string(data) == jsonNull {
 		*nu = NullUUID{}
 		return nil // valid null UUID
 	}
