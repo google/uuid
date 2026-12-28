@@ -89,3 +89,36 @@ func contains(t *testing.T, arr []string, str string) bool {
 
 	return false
 }
+
+func TestNewV6WithTimeFullTimestampRange(t *testing.T) {
+	const maxTimestamp = (1 << 60) - 1
+	last := time.Unix(maxTimestamp/10000000-g1582, (maxTimestamp%10000000)*100).UTC()
+	first := time.Date(1582, 10, 15, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name  string
+		value time.Time
+	}{
+		{"first", first},
+		{"past", time.Date(1600, 1, 2, 3, 4, 5, 123456789, time.UTC)},
+		{"before Unix epoch", time.Unix(-1, 999999999)},
+		{"Unix epoch", time.Unix(0, 0)},
+		{"ordinary time", time.Date(2026, 12, 28, 1, 2, 3, 123456789, time.UTC)},
+		{"future", time.Date(2500, 1, 2, 3, 4, 5, 123456789, time.UTC)},
+		{"last", last},
+		{"last fractional nanoseconds", last.Add(99 * time.Nanosecond)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			id, err := NewV6WithTime(&tc.value)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := tc.value.Truncate(100 * time.Nanosecond)
+			if got := time.Unix(id.Time().UnixTime()); !got.Equal(want) {
+				t.Errorf("decoded %s, want %s", got.UTC(), want.UTC())
+			}
+			if id.Version() != 6 || id.Variant() != RFC4122 {
+				t.Errorf("unexpected version or variant: %v", id)
+			}
+		})
+	}
+}
