@@ -451,6 +451,28 @@ func TestNodeID(t *testing.T) {
 	}
 }
 
+func TestRandomNodeIDSetsMulticastBit(t *testing.T) {
+	if runtime.GOOS != "js" {
+		t.Skip("the js implementation always uses the random Node ID fallback")
+	}
+
+	oldRander := rander
+	defer SetRand(oldRander)
+	for _, first := range []byte{0x02, 0x03} {
+		t.Run(fmt.Sprintf("first_octet_%02x", first), func(t *testing.T) {
+			SetRand(bytes.NewReader([]byte{first, 0x10, 0x20, 0x30, 0x40, 0x50}))
+			if !SetNodeInterface("") {
+				t.Fatal("SetNodeInterface failed")
+			}
+			got := NodeID()
+			want := []byte{first | 1, 0x10, 0x20, 0x30, 0x40, 0x50}
+			if !bytes.Equal(got, want) {
+				t.Errorf("NodeID = % x, want % x", got, want)
+			}
+		})
+	}
+}
+
 func testDCE(t *testing.T, name string, uuid UUID, err error, domain Domain, id uint32) {
 	if err != nil {
 		t.Errorf("%s failed: %v", name, err)
