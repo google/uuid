@@ -46,10 +46,12 @@ func setNodeInterface(name string) bool {
 
 	// We found no interfaces with a valid hardware address.  If name
 	// does not specify a specific interface generate a random Node ID
-	// (section 4.1.6)
+	// (RFC 9562, section 6.10)
 	if name == "" {
 		ifname = "random"
 		randomBits(nodeID[:])
+		// Set the multicast bit to distinguish random IDs from IEEE 802 addresses.
+		nodeID[0] |= 1
 		return true
 	}
 	return false
